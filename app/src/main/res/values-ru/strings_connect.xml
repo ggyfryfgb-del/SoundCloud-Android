@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="connect_title">Устройства (Connect)</string>
+    <string name="connect_sub">Управление ПК и телефоном по домашнему Wi-Fi</string>
+    <string name="connect_this_phone">Этот телефон</string>
+    <string name="connect_active_badge">Активно</string>
+    <string name="connect_playing_on_pc">Играет на %1$s</string>
+    <string name="connect_connected">Подключено</string>
+    <string name="connect_connecting">Подключение…</string>
+    <string name="connect_disconnected">Не подключено</string>
+    <string name="connect_scan">Найти ПК в Wi-Fi</string>
+    <string name="connect_scanning">Поиск в Wi-Fi…</string>
+    <string name="connect_found_pcs">Найденные ПК</string>
+    <string name="connect_no_pcs">ПК пока не найден. Открой SoundCloud Desktop в той же Wi-Fi сети.</string>
+    <string name="connect_manual">Подключить вручную</string>
+    <string name="connect_host_hint">IP адрес ПК (например, 192.168.1.42)</string>
+    <string name="connect_port_hint">Порт (19847)</string>
+    <string name="connect_pin_hint">6-значный PIN с ПК</string>
+    <string name="connect_link_hint">Или вставь ссылку scd-connect://</string>
+    <string name="connect_pair_btn">Подключить</string>
+    <string name="connect_paste_btn">По ссылке</string>
+    <string name="connect_transfer_to_pc">Перенести на ПК</string>
+    <string name="connect_transfer_to_phone">Забрать на телефон</string>
+    <string name="connect_control_pc">Управлять ПК</string>
+    <string name="connect_use_phone">Слушать на телефоне</string>
+    <string name="connect_forget">Отключить</string>
+    <string name="connect_pc_volume">Громкость ПК</string>
+    <string name="connect_nothing_playing">Ничего не играет</string>
+    <string name="connect_remote_hint">Нажми на любой трек — он заиграет на ПК</string>
+    <string name="connect_err_pin">Неверный PIN или ПК недоступен</string>
+    <string name="connect_err_link">Неверная ссылка подключения</string>
+</resources>

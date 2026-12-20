@@ -273,7 +273,7 @@ fun FullMain(controller: MediaController?, offlineGuest: Boolean, onSignOut: () 
     val top = nav.top
     val immersive = top == Screen.WaveS || top == Screen.SettingsS
     val settingsBackdrop = if (top == Screen.SettingsS && LocalFx.current.blur) remember { HazeState() } else null
-    val dockPad = if (immersive) 0.dp else if (NowPlaying.urn != null) 160.dp else 88.dp
+    val dockPad = if (immersive) 0.dp else if (NowPlaying.urn != null || LanConnect.isRemoteActive) 160.dp else 88.dp
     androidx.compose.runtime.CompositionLocalProvider(LocalNav provides nav, LocalDockPadding provides dockPad,
         LocalSettingsBackdrop provides settingsBackdrop) {
         val screens = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
@@ -364,8 +364,13 @@ fun FullMain(controller: MediaController?, offlineGuest: Boolean, onSignOut: () 
                     exit = fadeOut(tween(200)) + slideOutVertically(tween(300)) { it / 2 },
                 ) {
                     Column {
-                        LiquidPillDock(controller, haze, videoVisible = !nav.player, onOpen = { nav.player = true })
-                        if (NowPlaying.urn != null) Spacer(Modifier.height(10.dp))
+                        if (LanConnect.isRemoteActive) {
+                            RemoteConnectDockPill(haze, onOpenSheet = { LanConnect.sheetOpen = true })
+                            Spacer(Modifier.height(10.dp))
+                        } else {
+                            LiquidPillDock(controller, haze, videoVisible = !nav.player, onOpen = { nav.player = true })
+                            if (NowPlaying.urn != null) Spacer(Modifier.height(10.dp))
+                        }
                         if (!offlineGuest) {
                             FloatingTabDock(
                                 tabs = listOf(
@@ -391,6 +396,10 @@ fun FullMain(controller: MediaController?, offlineGuest: Boolean, onSignOut: () 
                 exit = slideOutVertically(tween(380, easing = EaseApple)) { it } + fadeOut(tween(250)),
             ) {
                 controller?.let { c -> PlayerGlass(c, onClose = { nav.player = false }) }
+            }
+
+            if (LanConnect.sheetOpen) {
+                ConnectGlassModal(controller, onDismiss = { LanConnect.sheetOpen = false })
             }
         }
     }
@@ -442,6 +451,9 @@ fun SettingsGlass(onSignOut: () -> Unit) {
                 },
                 visualExtras = { EffectsPicker() },
                 accountExtras = {
+                    SettingsLink(R.drawable.ic_speaker, stringResource(R.string.connect_title), stringResource(R.string.connect_sub)) {
+                        LanConnect.sheetOpen = true
+                    }
                     if (!Prefs.offline) {
                         SettingsLink(R.drawable.ic_thumb_down, stringResource(R.string.disliked), stringResource(R.string.disliked_sub)) {
                             nav.push(Screen.DislikedS)

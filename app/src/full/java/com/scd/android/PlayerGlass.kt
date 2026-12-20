@@ -124,6 +124,11 @@ fun PlayerGlass(controller: MediaController, onClose: () -> Unit) {
         }
     }
     fun seekFraction(frac: Float) {
+        if (LanConnect.isRemoteActive) {
+            val d = LanConnect.remoteState.durationMs
+            if (d > 0L) LanConnect.sendSeek((frac * d).toLong())
+            return
+        }
         val d = effectiveDuration()
         if (d <= 0L) return
         var target = (frac * d).toLong()
@@ -211,6 +216,17 @@ fun PlayerGlass(controller: MediaController, onClose: () -> Unit) {
                     Spacer(Modifier.height(3.dp))
                     Text(sourceLabel(controller), style = GlassType.small.copy(fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp).overArtwork(immersive, p.text), color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
+                IconOrb(
+                    R.drawable.ic_speaker,
+                    stringResource(R.string.connect_title),
+                    modifier = Modifier.artworkHalo(immersive, p.text),
+                    size = 44.dp,
+                    iconSize = 19.dp,
+                    active = LanConnect.isRemoteActive,
+                    tint = if (LanConnect.connected) Color(0xFF34D399) else null,
+                    onClick = { LanConnect.sheetOpen = true },
+                )
+                Spacer(Modifier.width(6.dp))
                 IconOrb(R.drawable.ic_more_vert, stringResource(R.string.cd_more), modifier = Modifier.artworkHalo(immersive, p.text), size = 48.dp, onClick = { showMenu = true })
             }
 
@@ -329,6 +345,15 @@ fun PlayerGlass(controller: MediaController, onClose: () -> Unit) {
             TimeRow(apiDuration, immersive)
 
             Spacer(Modifier.height(10.dp))
+            if (LanConnect.isRemoteActive) {
+                GlassChip(
+                    stringResource(R.string.connect_playing_on_pc, LanConnect.desktopName ?: "PC"),
+                    dot = Color(0xFF34D399),
+                    active = true,
+                    onClick = { LanConnect.sheetOpen = true },
+                )
+                Spacer(Modifier.height(8.dp))
+            }
             if (Together.isGuest) {
                 GlassChip(stringResource(R.string.together_you_guest), icon = R.drawable.ic_lock)
                 Spacer(Modifier.height(8.dp))
@@ -372,6 +397,14 @@ fun PlayerGlass(controller: MediaController, onClose: () -> Unit) {
                     showMenu = false
                     showTogether = true
                 }
+            }
+            SheetAction(
+                R.drawable.ic_speaker,
+                stringResource(R.string.connect_title),
+                tint = if (LanConnect.connected) Color(0xFF34D399) else null,
+            ) {
+                showMenu = false
+                LanConnect.sheetOpen = true
             }
             SheetAction(R.drawable.ic_speaker, stringResource(R.string.output_title)) {
                 showMenu = false
@@ -510,9 +543,20 @@ private fun TimeRow(apiDuration: Long, immersive: Boolean) {
 private fun Transport(controller: MediaController, immersive: Boolean) {
     val p = LocalGlass.current
     val context = LocalContext.current
-    val wave = ShuffleQueue.isWave(NowPlaying.urn)
-    val shuffle = NowPlaying.shuffle && !wave
-    val repeat = NowPlaying.repeatMode
+    val remote = LanConnect.isRemoteActive
+    val remoteState = LanConnect.remoteState
+    val wave = !remote && ShuffleQueue.isWave(NowPlaying.urn)
+    val shuffle = if (remote) remoteState.shuffle else NowPlaying.shuffle && !wave
+    val repeat = if (remote) {
+        when (remoteState.repeat) {
+            "one" -> Player.REPEAT_MODE_ONE
+            "all" -> Player.REPEAT_MODE_ALL
+            else -> Player.REPEAT_MODE_OFF
+        }
+    } else {
+        NowPlaying.repeatMode
+    }
+    val playing = if (remote) remoteState.playing else NowPlaying.isPlaying
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         PlainButton(immersive, 
             if (shuffle) R.drawable.ic_shuffle_on else R.drawable.ic_shuffle,
@@ -520,15 +564,23 @@ private fun Transport(controller: MediaController, immersive: Boolean) {
             tint = if (shuffle) p.accent else if (wave) p.text3.copy(alpha = 0.4f) else p.text2,
             dot = shuffle,
         ) {
-            if (wave) {
+            if (remote) {
+                LanConnect.sendToggleShuffle()
+            } else if (wave) {
                 android.widget.Toast.makeText(context, context.getString(R.string.shuffle_wave_off), android.widget.Toast.LENGTH_SHORT).show()
             } else {
                 ShuffleQueue.set(controller, !shuffle)
             }
         }
-        PlainButton(immersive, R.drawable.ic_prev, stringResource(R.string.cd_prev), size = 34.dp, tint = p.text) { controller.seekToPrevious() }
-        PlayOrb(NowPlaying.isPlaying, 80.dp, enabled = !Together.isGuest) { if (controller.isPlaying) controller.pause() else controller.play() }
-        PlainButton(immersive, R.drawable.ic_next, stringResource(R.string.cd_next), size = 34.dp, tint = p.text) { controller.seekToNextMediaItem() }
+        PlainButton(immersive, R.drawable.ic_prev, stringResource(R.string.cd_prev), size = 34.dp, tint = p.text) {
+            if (remote) LanConnect.sendPrev() else controller.seekToPrevious()
+        }
+        PlayOrb(playing, 80.dp, enabled = remote || !Together.isGuest) {
+            if (remote) LanConnect.sendToggle() else if (controller.isPlaying) controller.pause() else controller.play()
+        }
+        PlainButton(immersive, R.drawable.ic_next, stringResource(R.string.cd_next), size = 34.dp, tint = p.text) {
+            if (remote) LanConnect.sendNext() else controller.seekToNextMediaItem()
+        }
         Box(contentAlignment = Alignment.Center) {
             PlainButton(immersive, 
                 R.drawable.ic_repeat,
@@ -536,10 +588,14 @@ private fun Transport(controller: MediaController, immersive: Boolean) {
                 tint = if (repeat != Player.REPEAT_MODE_OFF) p.accent else p.text2,
                 dot = repeat != Player.REPEAT_MODE_OFF,
             ) {
-                controller.repeatMode = when (repeat) {
-                    Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
-                    Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
-                    else -> Player.REPEAT_MODE_OFF
+                if (remote) {
+                    LanConnect.sendToggleRepeat()
+                } else {
+                    controller.repeatMode = when (repeat) {
+                        Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+                        Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+                        else -> Player.REPEAT_MODE_OFF
+                    }
                 }
             }
             if (repeat == Player.REPEAT_MODE_ONE) {

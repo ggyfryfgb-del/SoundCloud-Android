@@ -48,6 +48,14 @@ class MainActivity : ComponentActivity() {
             }
             return
         }
+        if (data.scheme == "scd-connect") {
+            if (LanConnect.pairFromLink(data.toString())) {
+                LanConnect.sheetOpen = true
+            } else {
+                android.widget.Toast.makeText(this, getString(R.string.connect_err_link), android.widget.Toast.LENGTH_SHORT).show()
+            }
+            return
+        }
         if (data.scheme == "scd") {
             val parsed = QrLink.parse(data.toString())
             when {

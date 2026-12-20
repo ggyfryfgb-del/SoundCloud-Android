@@ -27,6 +27,7 @@ class App : Application(), ImageLoaderFactory {
         Prefs.init(this)
         ThemeFonts.init()
         Together.init(this)
+        LanConnect.init(this)
         Endpoints.init(this)
         Api.initHttp(this)
         NetMonitor.watch(this)

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="connect_title">Devices (Connect)</string>
+    <string name="connect_sub">Control PC and phone over home Wi-Fi</string>
+    <string name="connect_this_phone">This phone</string>
+    <string name="connect_active_badge">Active</string>
+    <string name="connect_playing_on_pc">Playing on %1$s</string>
+    <string name="connect_connected">Connected</string>
+    <string name="connect_connecting">Connecting…</string>
+    <string name="connect_disconnected">Not connected</string>
+    <string name="connect_scan">Scan home Wi-Fi</string>
+    <string name="connect_scanning">Scanning Wi-Fi…</string>
+    <string name="connect_found_pcs">PCs on your Wi-Fi</string>
+    <string name="connect_no_pcs">No PC found yet. Open SoundCloud Desktop on the same Wi-Fi.</string>
+    <string name="connect_manual">Connect manually</string>
+    <string name="connect_host_hint">PC IP address (e.g. 192.168.1.42)</string>
+    <string name="connect_port_hint">Port (19847)</string>
+    <string name="connect_pin_hint">6-digit PIN from PC</string>
+    <string name="connect_link_hint">Or paste scd-connect:// link</string>
+    <string name="connect_pair_btn">Connect</string>
+    <string name="connect_paste_btn">Use link</string>
+    <string name="connect_transfer_to_pc">Move to PC</string>
+    <string name="connect_transfer_to_phone">Move to phone</string>
+    <string name="connect_control_pc">Control PC</string>
+    <string name="connect_use_phone">Use phone</string>
+    <string name="connect_forget">Disconnect</string>
+    <string name="connect_pc_volume">PC volume</string>
+    <string name="connect_nothing_playing">Nothing playing</string>
+    <string name="connect_remote_hint">Tap any track to play it on PC</string>
+    <string name="connect_err_pin">Wrong PIN or PC unreachable</string>
+    <string name="connect_err_link">Invalid connection link</string>
+</resources>

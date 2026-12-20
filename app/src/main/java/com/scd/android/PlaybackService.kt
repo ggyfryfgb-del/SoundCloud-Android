@@ -224,6 +224,7 @@ class PlaybackService : MediaLibraryService() {
                 .collect { (rate, mode, semi) -> player.playbackParameters = SpeedPitch.parameters(rate, mode, semi) }
         }
         Together.attachPlayer(player)
+        LanConnect.attachPlayer(this, player)
         fun route() {
             val device = AudioOutput.resolve(this)
             runCatching {
@@ -588,6 +589,7 @@ class PlaybackService : MediaLibraryService() {
         Prefs.activateTrackEq(null)
         prefetchWriter?.cancel()
         Together.detachPlayer()
+        LanConnect.detachPlayer()
         brain?.stop()
         brain = null
         AudioOutput.unwatch(this)

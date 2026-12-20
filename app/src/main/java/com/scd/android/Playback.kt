@@ -52,6 +52,17 @@ object Playback {
         more: (suspend () -> List<Track>)? = null,
     ) {
         if (!playable(track)) return
+        if (LanConnect.isRemoteActive) {
+            val remoteQueue = list.filter { playable(it) }.distinctBy { it.urn }
+            LanConnect.sendPlayTracks(
+                list = remoteQueue,
+                track = track,
+                startMs = startMs,
+                play = true,
+                shuffle = ShuffleQueue.on,
+            )
+            return
+        }
         if (Prefs.offline && !offlineReady(track)) return
         val p = player ?: return
         val queue = queueOf(list)
@@ -118,7 +129,37 @@ object Playback {
         }
     }
 
+    fun playLocalFromConnect(
+        player: Player,
+        list: List<Track>,
+        track: Track,
+        startMs: Long = 0L,
+        play: Boolean = true,
+        shuffle: Boolean = false,
+    ) {
+        val queue = list.distinctBy { it.urn }.ifEmpty { listOf(track) }
+        this.source = null
+        generation++
+        extendJob?.cancel()
+        val index = queue.indexOfFirst { it.urn == track.urn }.coerceAtLeast(0)
+        NowPlaying.autoContinue = false
+        LocalRadio.stopTrackRadio()
+        if (player.shuffleModeEnabled) player.shuffleModeEnabled = false
+        if (shuffle) ShuffleQueue.enable()
+        val (arranged, start) = ShuffleQueue.arrange(queue, index)
+        player.setMediaItems(
+            arranged.map { it.toMediaItem() },
+            start,
+            if (arranged.getOrNull(start)?.urn == track.urn) startMs else 0L,
+        )
+        player.prepare()
+        if (play) player.play() else player.pause()
+    }
+
     suspend fun playSingle(player: () -> Player?, track: Track): Boolean = withContext(Dispatchers.Main) {
+        if (LanConnect.isRemoteActive) {
+            return@withContext LanConnect.sendPlayTracks(listOf(track), track, 0L, play = true)
+        }
         var p = player()
         var waited = 0
         while (p == null && waited < 100) {
