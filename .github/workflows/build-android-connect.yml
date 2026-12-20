@@ -36,14 +36,29 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      - name: Build installable Full APK
-        run: ./gradlew assembleFullDebug -PcoreAbis=arm64-v8a,armeabi-v7a
+      - name: Generate release signing keystore
+        run: |
+          keytool -genkeypair -v \
+            -keystore "$RUNNER_TEMP/connect-release.jks" \
+            -storepass connectpass123 \
+            -keypass connectpass123 \
+            -alias connect \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=SoundCloud Connect, OU=Connect, O=SCD, L=Home, S=Home, C=RU"
+
+      - name: Build optimized signed Full Release APK
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/connect-release.jks
+          KEYSTORE_PASSWORD: connectpass123
+          KEY_ALIAS: connect
+          KEY_PASSWORD: connectpass123
+        run: ./gradlew assembleFullRelease -PcoreAbis=arm64-v8a,armeabi-v7a
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: SoundCloud-Android-Full-Connect-APK
-          path: app/build/outputs/apk/full/debug/*.apk
+          path: app/build/outputs/apk/full/release/*.apk
           retention-days: 30
           if-no-files-found: error
 
@@ -51,10 +66,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          APK=$(ls app/build/outputs/apk/full/debug/*.apk | head -n 1)
+          APK=$(ls app/build/outputs/apk/full/release/*.apk | head -n 1)
           cp "$APK" SoundCloud-Android-Full-Connect.apk
           if gh release view connect-latest >/dev/null 2>&1; then
             gh release upload connect-latest SoundCloud-Android-Full-Connect.apk --clobber
           else
-            gh release create connect-latest SoundCloud-Android-Full-Connect.apk --title "SoundCloud Android Full (Connect)" --notes "Android Full APK with bidirectional LAN Connect"
+            gh release create connect-latest SoundCloud-Android-Full-Connect.apk --title "SoundCloud Android Full (Connect)" --notes "Optimized R8 Release Full APK with bidirectional LAN Connect"
           fi
